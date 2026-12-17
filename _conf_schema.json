@@ -1,0 +1,51 @@
+{
+  "mode": {
+    "description": "运行模式",
+    "type": "string",
+    "default": "both",
+    "options": ["both", "agent", "tools"],
+    "hint": "agent = 插件自己跑「看屏→决策→动作」循环，bot 只下达一句命令；tools = 把控件树/截图/动作拆成工具，bot 自己编排；both = 两种都开放"
+  },
+  "agent_provider_id": {
+    "description": "GUI 代理模型",
+    "type": "string",
+    "_special": "select_provider",
+    "hint": "agent 模式用来「看屏→决策」的模型，需要能读图。留空则 agent 模式不可用（不复用全局图片转述模型）；下拉从 AstrBot 已配置的 Provider 中选择"
+  },
+  "max_steps": {
+    "description": "单个任务的最大步数",
+    "type": "int",
+    "default": 0,
+    "minimum": 0,
+    "maximum": 50,
+    "hint": "0 = 不限步数（默认）。每步 = 一次截图 + 一次模型决策 + 一批动作。设成具体数字可在任务跑飞时止损"
+  },
+  "batch_actions": {
+    "description": "每步最多连续执行的动作数",
+    "type": "int",
+    "default": 0,
+    "minimum": 0,
+    "hint": "0 = 不限（默认），模型一次给几个就执行几个；同时限制工具 skydive_act 的批量上限。设成 1 退回「一步一动作」的旧行为"
+  },
+  "step_timeout": {
+    "description": "单步模型超时（秒）",
+    "type": "float",
+    "default": 90,
+    "minimum": 5,
+    "maximum": 600
+  },
+  "max_image_messages": {
+    "description": "最多保留的截图消息数",
+    "type": "int",
+    "default": 12,
+    "minimum": 1,
+    "hint": "agent 模式传完整对话上下文（不做摘要），但超过此数量的旧截图会被替换为文本占位符「[较早截图已省略]」，避免图片无限累积。默认 12 张"
+  },
+  "default_display": {
+    "description": "默认显示屏",
+    "type": "int",
+    "default": 0,
+    "minimum": 0,
+    "hint": "0 = 主屏（默认），1..N = 切换到指定显示屏（编号见 /skydive displays）。只抓选中的单块显示屏，不合并虚拟桌面"
+  }
+}

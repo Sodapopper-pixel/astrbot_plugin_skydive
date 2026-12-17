@@ -1,0 +1,5 @@
+name: "astrbot_plugin_skydive"
+display_name: "Skydive 桌面 GUI"
+version: "0.4.0"
+author: "Skydive"
+desc: "Windows 宿主 GUI 操作：GUI 代理（完整上下文、图片裁剪、非法 JSON 重试、前台/后台窗口模式与接管急停）+ 工具集；按单块显示屏抓图与切换；后台任务按系统通知回报"
