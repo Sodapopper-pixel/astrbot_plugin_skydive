@@ -45,6 +45,14 @@ from astrbot.api.event import AstrMessageEvent, MessageChain, filter
 from astrbot.api.message_components import Plain
 from astrbot.api.star import Context, Star, register
 
+try:
+    from astrbot.core.star.star_tools import StarTools
+except ImportError:  # 老版本 core
+    try:
+        from astrbot.api.star import StarTools
+    except ImportError:
+        StarTools = None  # type: ignore[assignment]
+
 import skydive_act as act
 import skydive_capture as capture
 import skydive_loop as loop_mod
@@ -71,7 +79,7 @@ class Skydive(Star):
         self._last_observe_window: Any = "foreground"
         self._last_observe_display: Optional[int] = None
         self._display_override: Optional[int] = None
-        self._artifacts_root = os.path.join(_PLUGIN_DIR, "artifacts")
+        self._artifacts_root = os.path.join(self._plugin_data_dir(), "artifacts")
 
     # ------------------------------------------------------------------ 配置
 
@@ -148,6 +156,22 @@ class Skydive(Star):
         import skydive_motor as motor_mod
 
         return motor_mod.Motor(hz=120.0, takeover_px=12.0, guard=self._hub.guard)
+
+    def _plugin_data_dir(self) -> str:
+        """插件数据目录 data/plugin_data/<插件名>。
+
+        过程截图等持久化数据写在这里，不写插件安装目录（避免影响用户数据迁移与审计）。
+        """
+        if StarTools is not None:
+            try:
+                return str(StarTools.get_data_dir(PLUGIN_NAME))
+            except Exception as exc:  # noqa: BLE001 - 独立测试环境没有 AstrBot 上下文
+                logger.warning("[Skydive] StarTools.get_data_dir 不可用（%s），改为直接按数据根计算", exc)
+        from astrbot.core.utils.astrbot_path import get_astrbot_data_path
+
+        path = os.path.join(get_astrbot_data_path(), "plugin_data", PLUGIN_NAME)
+        os.makedirs(path, exist_ok=True)
+        return path
 
     def _task_dir(self) -> str:
         path = os.path.join(self._artifacts_root, time.strftime("%Y%m%d-%H%M%S"), uuid.uuid4().hex[:6])

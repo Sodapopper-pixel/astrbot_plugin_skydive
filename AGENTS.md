@@ -17,10 +17,14 @@ skydive_motor.py    SendInput 鼠标控制，120Hz + 最小急动轨迹 + 用户
 skydive_safety.py   SafetyHub 状态机 + TaskSupervisor 任务期轮询监管（无全局钩子）
 skydive_act.py      动作分发：UIA 模式优先（Invoke/Toggle/Select/SetValue/Expand/Scroll），合成输入兜底；Unicode 键盘输入
 skydive_loop.py     代理循环：完整对话上下文（不摘要）→ 控件树 + 截图 data URL → 模型 → JSON 校验/重试 → 批量执行 → 变化门控
-icon.png            插件图标（蓝色云朵 + 暗夜 Mac 风箭头光标 + 窗口标题栏三点）
+logo.png            插件图标（512×512 RGBA，蓝色云朵 + 暗夜 Mac 风箭头光标 + 窗口标题栏三点）；AstrBot 只读这个文件名
 ```
 
 `skydive_capture/tree/motor` 三个文件 vendor 自 **stormrider-mcp**（MIT，commit `b5f8444b699cc6e7590d8e1f6eeb9ee6b386eea6`）；`skydive_safety.py` 已重写（不再用其低层钩子），`skydive_act.py` 与 `skydive_loop.py` 是本项目新写。
+
+## 过程数据目录
+
+`Skydive._plugin_data_dir()` = `StarTools.get_data_dir(PLUGIN_NAME)` = `data/plugin_data/astrbot_plugin_skydive/`；过程截图写在它下面的 `artifacts/<YYYYmmdd-HHMMSS>/<uuid6>/`（`frame.png`、`step-NN.png`）。**必须走 StarTools 拿这个目录**，不要写插件安装目录 `_PLUGIN_DIR`——写安装目录会让用户数据迁移与审计漏掉这些文件（自动审核会拦）。
 
 ## 依赖
 
@@ -134,6 +138,8 @@ done / fail                   # 结束循环
 14. **后台结果不能直接 `_send_text`**：必须走子代理式通知（`follow_up` 或 synthetic `CronMessageEvent`），否则主模型不知道结果、会话上下文连贯性差；`active_event_registry` 的 stop_signal 置位时不要投递。插件 `Context` 可直接 `get_event_queue()`，允许导入 `astrbot.core.*`。
 15. **UIA 必须跑在专用单线程 + 显式 COM 初始化**：`comtypes` 只在「线程首次 import comtypes」时自动 `CoInitializeEx`，所以 `asyncio.to_thread` 的工作线程里调 UIA 会报 `OSError(22, '尚未调用 CoInitialize。')`（生产里 `@filter.on_astrbot_loaded` 的自检在主线程 import 过 uiautomation，就再也不会给工作线程初始化）。`skydive_tree.uia_run()` 用模块级单例 `ThreadPoolExecutor(max_workers=1)` + 每线程一次 `CoInitializeEx` 解决；uiautomation 不允许跨线程复用 Control/Pattern，动作层（`skydive_act.py`）的 UIA 调用必须走 `uia_run`，不要在默认 executor 线程里直接操作 records 里的 ctrl。
 16. **后台窗口模式会被自己的动作「接管」暂停（2026-12-17 已修）**：点标题栏按钮（最大化/还原/最小化）这类 UIA Invoke 会让目标窗口被 Windows 激活到前台；旧逻辑一旦发现 `foreground == target` 且基线不是 target，就判「用户接管」→ `hub.pause`，而 `SkydiveLoop._checkpoint` 在 `paused` 分支里无限等 `/skydive resume`，`step_timeout` 只包 `_decide` 救不了，整个 agent 循环挂死（tools 模式的 `skydive_act` 不受影响：后台模式 motor=None，guard 不会被查）。修法（`skydive_safety.py`）：`end_action()` 用动作前后的前台窗口判断这次激活是不是自己造成的，是则置 `_self_activated=True` 并开 `POST_ACTION_QUIET_S=1.5s` 静默期；`_run()` 的后台分支在 `_self_activated` 期间整段跳过前台/光标规则。代价：目标窗口被自己动作激活后，该前台期间的鼠标移动不再算接管——所以「我在用它」的接管主要靠「用户主动切到目标窗口」（基线仍是别的窗口）与 Esc 双击 / `/skydive stop`。回归测试：`test_safety_takeover.py`（monkeypatch 假光标/前台，3 例：自身激活后移动不暂停、用户切窗仍暂停、目标在前台时移动仍暂停；见 [自测]）。
+17. **持久化数据必须写 `StarTools.get_data_dir(PLUGIN_NAME)`（`data/plugin_data/<name>/`），不要写插件安装目录**。写 `_PLUGIN_DIR` 下的 `artifacts/` 会让备份/迁移/审计漏文件（AstrBot 备份只收 `data/plugin_data`），自动审核会拦。见 [过程数据目录]。
+18. **图标文件必须叫 `logo.png`**：`star_manager.logo_fname = "logo.png"`，仪表盘只找 `<插件目录>/logo.png`（`star_manager.py:1263/1389/1594`），不存在就 `metadata.logo_path=None`、前端不显示图标。叫 `icon.png` 不会被读到（2026-12-18 清理时删掉重复的 `logo.png` 导致图标消失，遂把 `icon.png` 改名而非再留一份副本）。
 
 ## 自测
 

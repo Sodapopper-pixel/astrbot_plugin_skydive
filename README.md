@@ -93,6 +93,7 @@
 - agent 模式传完整对话上下文（不摘要）；图片超过 `max_image_messages` 后旧图变占位符；上下文窗口超限时从最旧观察轮次丢弃；非法 JSON 最多尝试 3 次，坏原文会作为历史消息和警告重发。
 - 多显示器只抓选中的单块屏，不合并虚拟桌面；切换后本批剩余动作作废并重新看屏；后台窗口模式不支持切换显示屏。
 - 依赖仅 `uiautomation`（会带出 `comtypes`），截屏 / 鼠标 / 轮询 / 键盘是纯 ctypes，不需要 `pyautogui` / `mss` / `pywin32`。
+- 过程截图存在 AstrBot 插件数据目录 `data/plugin_data/astrbot_plugin_skydive/artifacts/<时间戳>/<随机>/`，不写插件安装目录。
 - 目前只支持 Windows 宿主桌面。
 
 ## 目录结构
@@ -105,5 +106,5 @@ skydive_motor.py    SendInput 鼠标控制（虚拟桌面坐标映射）
 skydive_safety.py   SafetyHub 状态机 + TaskSupervisor 任务期轮询监管（接管/暂停/急停）
 skydive_act.py      动作分发：UIA 模式优先（含 ScrollPattern），合成输入兜底
 skydive_loop.py     代理循环：完整对话上下文 → 截图 data URL → 控件树 → 模型 → JSON 校验重试 → 批量执行 → 变化门控
-icon.png            插件图标
+logo.png            插件图标（AstrBot 仪表盘/插件市场读这个文件名）
 ```
