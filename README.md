@@ -2,10 +2,12 @@
 
 让 AstrBot 直接操作 Windows 桌面：看屏、点控件、输入文本、按键、滚动，把一句自然语言指令变成桌面上的实际动作。
 
+> 本质上就是gui操作来的，至于skydive的悬浮组件与语音交互复刻待实现中
+
 **灵感来源与致谢**
 
-- **OpenAI Skydive**：只参考了它的**形式**——「只下达一句自然语言指令，由代理自己看屏、操作、回报」这件事的交互形态。项目的代码、思路和实现细节都不来自它。
-- **Stormrider（stormrider-mcp，MIT）**：本插件**借鉴并 vendored** 了它的引擎——GDI 截屏、UIA 控件树、SendInput 鼠标三个模块直接来自 stormrider-mcp（commit `b5f8444b699cc6e7590d8e1f6eeb9ee6b386eea6`），并在其之上加了动作分发、完整上下文代理循环、任务期接管监管和 AstrBot 集成；接管/急停模块 `skydive_safety.py` 已重写（不再使用其低层键盘/鼠标钩子）。
+- **OpenAI Skydive**：只参考了它的**形式**——「只下达一句自然语言指令，由代理自己看屏、操作、回报」这件事的交互形态。项目的代码和实现细节都不来自它。
+- **Stormrider（stormrider-mcp，MIT）**：本插件**借鉴并 vendored** 了它的引擎——GDI 截屏、UIA 控件树、SendInput 鼠标三个模块直接来自 stormrider-mcp，并在其之上加了动作分发、完整上下文代理循环、任务期接管监管和 AstrBot 集成；接管/急停模块 `skydive_safety.py` 已重写（不再使用其低层键盘/鼠标钩子）。
 
 ## 两种模式
 

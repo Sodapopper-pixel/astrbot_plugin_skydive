@@ -72,6 +72,7 @@ class _ToolsStopped(Exception):
 class Skydive(Star):
     def __init__(self, context: Context, config: AstrBotConfig) -> None:
         super().__init__(context, config)
+        self.config = config  # LOCAL: Star.__init__ 只赋 self.context，config 必须自赋值，否则 _cfg 永远拿到默认值
         self._hub = safety.SafetyHub()
         self._tasks: Dict[str, asyncio.Task] = {}
         self._last_dump: Dict[str, Any] = {}
@@ -84,9 +85,11 @@ class Skydive(Star):
     # ------------------------------------------------------------------ 配置
 
     def _cfg(self, key: str, default: Any = None) -> Any:
+        # 收窄为 AttributeError：self.config 已在 __init__ 赋值，宽泛 except 曾把
+        # 「漏赋 self.config」掩埋成“所有配置永远返回默认值”（已知坑 19）。
         try:
             return self.config.get(key, default)
-        except Exception:  # noqa: BLE001
+        except AttributeError:
             return default
 
     def _mode(self) -> str:

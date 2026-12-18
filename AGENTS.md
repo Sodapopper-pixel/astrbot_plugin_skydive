@@ -17,7 +17,7 @@ skydive_motor.py    SendInput 鼠标控制，120Hz + 最小急动轨迹 + 用户
 skydive_safety.py   SafetyHub 状态机 + TaskSupervisor 任务期轮询监管（无全局钩子）
 skydive_act.py      动作分发：UIA 模式优先（Invoke/Toggle/Select/SetValue/Expand/Scroll），合成输入兜底；Unicode 键盘输入
 skydive_loop.py     代理循环：完整对话上下文（不摘要）→ 控件树 + 截图 data URL → 模型 → JSON 校验/重试 → 批量执行 → 变化门控
-logo.png            插件图标（512×512 RGBA，蓝色云朵 + 暗夜 Mac 风箭头光标 + 窗口标题栏三点）；AstrBot 只读这个文件名
+logo.png            插件图标（512×512 RGBA，深色圆角底板 + 浅蓝渐变六瓣花 + 黑实心白描边光标 + 底栏三色圆点；绘制脚本在开发机 skibuild/redraw_logo.py）；AstrBot 只读这个文件名
 ```
 
 `skydive_capture/tree/motor` 三个文件 vendor 自 **stormrider-mcp**（MIT，commit `b5f8444b699cc6e7590d8e1f6eeb9ee6b386eea6`）；`skydive_safety.py` 已重写（不再用其低层钩子），`skydive_act.py` 与 `skydive_loop.py` 是本项目新写。
@@ -140,6 +140,12 @@ done / fail                   # 结束循环
 16. **后台窗口模式会被自己的动作「接管」暂停（2026-12-17 已修）**：点标题栏按钮（最大化/还原/最小化）这类 UIA Invoke 会让目标窗口被 Windows 激活到前台；旧逻辑一旦发现 `foreground == target` 且基线不是 target，就判「用户接管」→ `hub.pause`，而 `SkydiveLoop._checkpoint` 在 `paused` 分支里无限等 `/skydive resume`，`step_timeout` 只包 `_decide` 救不了，整个 agent 循环挂死（tools 模式的 `skydive_act` 不受影响：后台模式 motor=None，guard 不会被查）。修法（`skydive_safety.py`）：`end_action()` 用动作前后的前台窗口判断这次激活是不是自己造成的，是则置 `_self_activated=True` 并开 `POST_ACTION_QUIET_S=1.5s` 静默期；`_run()` 的后台分支在 `_self_activated` 期间整段跳过前台/光标规则。代价：目标窗口被自己动作激活后，该前台期间的鼠标移动不再算接管——所以「我在用它」的接管主要靠「用户主动切到目标窗口」（基线仍是别的窗口）与 Esc 双击 / `/skydive stop`。回归测试：`test_safety_takeover.py`（monkeypatch 假光标/前台，3 例：自身激活后移动不暂停、用户切窗仍暂停、目标在前台时移动仍暂停；见 [自测]）。
 17. **持久化数据必须写 `StarTools.get_data_dir(PLUGIN_NAME)`（`data/plugin_data/<name>/`），不要写插件安装目录**。写 `_PLUGIN_DIR` 下的 `artifacts/` 会让备份/迁移/审计漏文件（AstrBot 备份只收 `data/plugin_data`），自动审核会拦。见 [过程数据目录]。
 18. **图标文件必须叫 `logo.png`**：`star_manager.logo_fname = "logo.png"`，仪表盘只找 `<插件目录>/logo.png`（`star_manager.py:1263/1389/1594`），不存在就 `metadata.logo_path=None`、前端不显示图标。叫 `icon.png` 不会被读到（2026-12-18 清理时删掉重复的 `logo.png` 导致图标消失，遂把 `icon.png` 改名而非再留一份副本）。
+19. **本版 AstrBot 的 `Star.__init__` 不赋 `self.config`，必须在插件 `__init__` 里自己 `self.config = config`（2026-12-18 已修）**：
+    `astrbot/core/star/base.py:27-51` 只赋 `self.context` 和 logger；漏赋时 `_cfg()` 里 `self.config.get(...)` 每次抛
+    `AttributeError`，被宽泛 `except` 吞掉 → **所有配置项永远返回默认值**且零日志——症状就是「WebUI 里配了
+    `agent_provider_id`，agent 模式永远报没有配置的 GUI 代理模型」。全库对照：48 个插件的 `__init__` 都自赋值
+    （如 `astrbot_plugin_dsh/main.py:307` `self.config = config or {}`），唯独 skydive 漏了。防御：`_cfg` 的
+    except 已收窄为 `AttributeError`，但真根因是自赋值那行，新增插件模板务必带上。
 
 ## 自测
 

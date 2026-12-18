@@ -1,5 +1,5 @@
 name: "astrbot_plugin_skydive"
 display_name: "Skydive 桌面 GUI"
-version: "0.1.0"
+version: "0.1.1"
 author: "terk"
 desc: "Windows 宿主 GUI 操作，双模式：独立GUI代理，与bot工具集；后台任务按系统通知回报"
